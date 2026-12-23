@@ -1,5 +1,7 @@
 # RefreshRateGuard · 多屏刷新率守护
 
+**v1.0.1 · Codename: Truman**
+
 **[English](#english) | [简体中文](#简体中文)**
 
 ---
@@ -27,6 +29,7 @@ Built directly on the Windows .NET Framework 4.x (`csc.exe`) and Win32 display A
   - Instant **Light / Dark** theme toggle synchronized with the Windows titlebar (DWM) and scrollbars.
 - **Number-Free Vector Logos & Custom Icon**: 4 built-in modern vector icons (**Shield**, **Smooth Frames**, **Gauge**, **Minimal Hz**) with no hardcoded refresh-rate numbers—suitable for 60 / 120 / 144 / 240 / 360Hz+ displays—plus custom `.ico / .png / .jpg / .bmp` image import and automatic pause badge overlay.
 - **Tray-First & Silent Autostart**: Closing the window hides it to the system tray; single-instance activation brings the existing window forward. Launching with `--minimized` starts silently in the tray for clean Windows startup.
+- **Trilingual UI with Auto-Detection**: Built-in **English**, **简体中文**, and **繁體中文** support. Automatically selects the default language from Windows display language (`zh-TW / zh-HK / zh-MO / Hant` → 繁體中文, `zh-*` → 简体中文, others → English), with instant live switching in **Settings**.
 
 ### Requirements
 
@@ -68,7 +71,7 @@ RefreshRateGuard/
 ```
 
 Runtime files created beside `RefreshRateGuard.exe` (ignored by git):
-- `settings.ini` — Global options (`PollSeconds`, `AntiFlicker`, `EnforceResolution`, `LogoStyle`, `CustomLogoPath`, `DarkMode`) and per-monitor sections (`[Monitor.<Key>]`).
+- `settings.ini` — Global options (`Language`, `PollSeconds`, `AntiFlicker`, `EnforceResolution`, `LogoStyle`, `CustomLogoPath`, `DarkMode`) and per-monitor sections (`[Monitor.<Key>]`).
 - `guard.log` — Rotating log capped at the latest 200 entries.
 - `custom-logo.<ext>` — Copied custom icon when selected in Settings.
 
@@ -110,6 +113,7 @@ Runtime files created beside `RefreshRateGuard.exe` (ignored by git):
   - 支持一键切换**浅色 / 深色主题**，并同步适配 Windows 标题栏（DWM）与滚动条暗色外观。
 - **无数字矢量 Logo + 自定义图片**：内置 4 款不含具体帧率数字的现代矢量图标（**守护盾 / 流畅帧 / 高刷表 / 简约 Hz**），兼容 60 / 120 / 144 / 240 / 360Hz+ 任意高刷屏；支持导入本地 `.ico / .png / .jpg / .bmp`，暂停守护时右下角自动叠加暂停徽章。
 - **托盘常驻与静默自启**：点击窗口 `×` 自动缩回右下角托盘继续守护；单实例互斥，再次运行可直接唤回现有窗口。附带 `--minimized` 参数可在开机时静默驻留托盘。
+- **三语界面与自动检测**：内置 **English / 简体中文 / 繁體中文** 三种界面语言。默认自动检测 Windows 系统显示语言（`zh-TW / zh-HK / zh-MO / Hant` → 繁體中文，`zh-*` → 简体中文，其余 → English），也支持在「**设置**」页随时热切换，无需重启。
 
 ### 环境要求
 
@@ -151,7 +155,7 @@ RefreshRateGuard/
 ```
 
 程序运行后会在同目录生成以下文件（已加入 `.gitignore`）：
-- `settings.ini`：全局参数（检测间隔、防闪屏、锁定分辨率、Logo 风格、主题）及各屏幕独立规则（`[Monitor.<Key>]`）。
+- `settings.ini`：全局参数（界面语言、检测间隔、防闪屏、锁定分辨率、Logo 风格、主题）及各屏幕独立规则（`[Monitor.<Key>]`）。
 - `guard.log`：滚动运行日志（自动保留最近 200 条）。
 - `custom-logo.<ext>`：选择自定义图标后自动复制保存的副本。
 
