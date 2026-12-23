@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -12,10 +13,20 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
+[assembly: AssemblyTitle("RefreshRateGuard")]
+[assembly: AssemblyProduct("RefreshRateGuard")]
+[assembly: AssemblyDescription("Lightweight Windows multi-monitor refresh rate guard (Material Design 3) - Codename Truman")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1-Truman")]
+
 namespace RefreshRateGuardApp
 {
     static class Program
     {
+        public const string AppVersion = "v1.0.1";
+        public const string AppCodename = "Truman";
+
         private const string MutexName = "Local\\RefreshRateGuard_SingleInstance";
         private const string ShowEventName = "Local\\RefreshRateGuard_ShowWindow";
 
@@ -85,6 +96,162 @@ namespace RefreshRateGuardApp
     }
 
     // =========================================================================
+    // Trilingual Localization (English / Simplified Chinese / Traditional Chinese)
+    // =========================================================================
+    public static class I18n
+    {
+        public static string CurrentLang = "en";
+
+        private static readonly Dictionary<string, string[]> Dict = BuildDict();
+
+        public static string NormalizeSetting(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "auto";
+            string v = value.Trim().ToLowerInvariant();
+            if (v == "zh-cn" || v == "zh-hans" || v == "zh_cn") return "zh-CN";
+            if (v == "zh-tw" || v == "zh-hk" || v == "zh-mo" || v == "zh-hant" || v == "zh_tw") return "zh-TW";
+            if (v == "en" || v.StartsWith("en-")) return "en";
+            return "auto";
+        }
+
+        public static string ResolveLanguage(string setting)
+        {
+            string norm = NormalizeSetting(setting);
+            if (norm != "auto") return norm;
+
+            string ui = "";
+            try { ui = CultureInfo.CurrentUICulture.Name; } catch { }
+            if (string.IsNullOrEmpty(ui))
+            {
+                try { ui = CultureInfo.InstalledUICulture.Name; } catch { }
+            }
+            return MapCultureToLang(ui);
+        }
+
+        private static string MapCultureToLang(string cultureName)
+        {
+            if (string.IsNullOrEmpty(cultureName)) return "en";
+            string c = cultureName.ToLowerInvariant();
+            if (c.StartsWith("zh-tw") || c.StartsWith("zh-hk") || c.StartsWith("zh-mo") || c.Contains("hant"))
+                return "zh-TW";
+            if (c.StartsWith("zh"))
+                return "zh-CN";
+            return "en";
+        }
+
+        public static string T(string key)
+        {
+            string[] entry;
+            if (!Dict.TryGetValue(key, out entry)) return key;
+            if (CurrentLang == "zh-CN") return entry[0];
+            if (CurrentLang == "zh-TW") return entry[1];
+            return entry[2];
+        }
+
+        // Array order: [0]=zh-CN, [1]=zh-TW, [2]=en
+        private static Dictionary<string, string[]> BuildDict()
+        {
+            Dictionary<string, string[]> d = new Dictionary<string, string[]>();
+            d["window_title"] = new string[] {
+                "刷新率守护 v1.0.1 (Truman)",
+                "更新率守護 v1.0.1 (Truman)",
+                "RefreshRateGuard v1.0.1 (Truman)"
+            };
+            d["nav_displays"] = new string[] { "显示器", "顯示器", "Displays" };
+            d["nav_settings"] = new string[] { "设置", "設定", "Settings" };
+            d["nav_logs"] = new string[] { "日志", "記錄", "Logs" };
+
+            d["tip_theme"] = new string[] { "切换浅色 / 深色主题", "切換淺色 / 深色主題", "Toggle light / dark theme" };
+            d["tip_pause"] = new string[] { "暂停 / 恢复自动守护", "暫停 / 恢復自動守護", "Pause / resume guard" };
+
+            d["title_displays"] = new string[] { "显示器守护", "顯示器守護", "Display Guard" };
+            d["sub_displays"] = new string[] { "按显示器型号独立锁定目标分辨率与刷新率", "依顯示器型號獨立鎖定目標解析度與更新率", "Lock target resolution and refresh rate per monitor" };
+            d["title_settings"] = new string[] { "设置与外观", "設定與外觀", "Settings & Appearance" };
+            d["sub_settings"] = new string[] { "配置语言、检测策略、主题配色与图标 Logo", "設定語言、偵測策略、主題配色與圖示 Logo", "Configure language, polling policy, theme, and logo" };
+            d["title_logs"] = new string[] { "运行日志", "執行記錄", "Activity Logs" };
+            d["sub_logs"] = new string[] { "查看刷新率变更、防闪屏冷却与守护事件", "檢視更新率變更、防閃爍冷卻與守護事件", "Inspect refresh rate changes, cooldowns, and events" };
+
+            d["status_active"] = new string[] { "守护运行中", "守護執行中", "Active" };
+            d["status_paused"] = new string[] { "已暂停", "已暫停", "Paused" };
+            d["status_cooldown_fmt"] = new string[] { "冷却中 {0}s", "冷卻中 {0}s", "Cooldown {0}s" };
+            d["tray_active"] = new string[] { "守护中", "守護中", "Active" };
+            d["tray_paused"] = new string[] { "已暂停", "已暫停", "Paused" };
+            d["tray_cooldown"] = new string[] { "冷却中", "冷卻中", "Cooldown" };
+            d["tray_p_short"] = new string[] { "主", "主", "P:" };
+            d["tray_s_short"] = new string[] { "副", "副", "S:" };
+
+            d["btn_restore_all"] = new string[] { "立即恢复全部", "立即還原全部", "Restore All" };
+            d["btn_redetect"] = new string[] { "重新检测屏幕", "重新偵測螢幕", "Detect Displays" };
+            d["btn_refresh"] = new string[] { "刷新状态", "重新整理", "Refresh" };
+            d["btn_restore_one"] = new string[] { "恢复此屏", "還原此螢幕", "Restore" };
+            d["btn_browse"] = new string[] { "自选图片...", "自選圖片...", "Browse..." };
+            d["btn_open_folder"] = new string[] { "打开目录", "開啟資料夾", "Open Folder" };
+            d["btn_clear_log"] = new string[] { "清空日志", "清除記錄", "Clear Logs" };
+
+            d["hint_tray"] = new string[] {
+                "点击窗口 × 缩回托盘继续守护 · 右键托盘可彻底退出",
+                "點擊視窗 × 縮回系統匣繼續守護 · 右鍵圖示可徹底結束",
+                "Close to hide in tray · Right-click tray icon to exit"
+            };
+
+            d["role_primary"] = new string[] { "主屏", "主螢幕", "Primary" };
+            d["role_secondary"] = new string[] { "副屏", "副螢幕", "Secondary" };
+            d["lbl_target_res"] = new string[] { "目标分辨率", "目標解析度", "Resolution" };
+            d["lbl_target_hz"] = new string[] { "目标刷新率", "目標更新率", "Refresh" };
+
+            d["card_policy"] = new string[] { "守护策略", "守護策略", "Guard Policy" };
+            d["card_logo"] = new string[] { "应用图标 Logo", "應用程式圖示 Logo", "App Logo" };
+            d["card_logs"] = new string[] { "guard.log · 最近 200 条记录", "guard.log · 最近 200 筆記錄", "guard.log · Last 200 entries" };
+
+            d["set_lang_title"] = new string[] { "界面语言", "介面語言", "Language" };
+            d["set_lang_sub"] = new string[] { "默认自动跟随 Windows 系统显示语言", "預設自動跟隨 Windows 系統顯示語言", "Auto-detects Windows display language by default" };
+            d["lang_auto"] = new string[] { "自动检测", "自動偵測", "Auto-detect" };
+
+            d["set_poll_title"] = new string[] { "后台检测间隔", "背景偵測間隔", "Check interval" };
+            d["set_poll_sub"] = new string[] { "定期校验各已启用屏幕的当前刷新率", "定期檢查各已啟用螢幕的目前更新率", "Periodically verify refresh rate on enabled displays" };
+            d["sec_unit"] = new string[] { "{0} 秒", "{0} 秒", "{0} s" };
+
+            d["set_flicker_title"] = new string[] { "防闪屏冷却保护", "防閃爍冷卻保護", "Anti-flicker cooldown" };
+            d["set_flicker_sub"] = new string[] { "20 秒内同屏连续回退 2 次则冷却 30 秒", "20 秒內同螢幕連續重置 2 次則冷卻 30 秒", "Pause 30s if reverted twice within 20s" };
+
+            d["set_res_title"] = new string[] { "同时锁定目标分辨率", "同時鎖定目標解析度", "Lock target resolution" };
+            d["set_res_sub"] = new string[] { "分辨率被改动时一并恢复（全屏游戏切低分建议关闭）", "解析度變更時一併還原（全螢幕遊戲建議關閉）", "Also restore resolution (off for fullscreen games)" };
+
+            d["set_auto_title"] = new string[] { "开机自动静默启动", "開機自動靜默啟動", "Start silently with Windows" };
+            d["set_auto_sub"] = new string[] { "登录 Windows 后自动缩回右下角系统托盘", "登入 Windows 後自動縮回右下角系統匣", "Launch minimized to system tray on sign-in" };
+
+            d["logo_0"] = new string[] { "守护盾", "守護盾", "Shield" };
+            d["logo_1"] = new string[] { "流畅帧", "流暢影格", "Frames" };
+            d["logo_2"] = new string[] { "高刷表", "高刷儀表", "Gauge" };
+            d["logo_3"] = new string[] { "简约 Hz", "簡約 Hz", "Minimal Hz" };
+            d["logo_4"] = new string[] { "自定义", "自訂", "Custom" };
+
+            d["tray_open"] = new string[] { "打开主界面", "開啟主介面", "Open Window" };
+            d["tray_restore"] = new string[] { "立即恢复全部屏幕", "立即還原全部螢幕", "Restore All Displays" };
+            d["tray_pause"] = new string[] { "暂停自动守护", "暫停自動守護", "Pause Guard" };
+            d["tray_resume"] = new string[] { "恢复自动守护", "恢復自動守護", "Resume Guard" };
+            d["tray_exit"] = new string[] { "退出程序", "結束程式", "Exit" };
+
+            d["dlg_logo_title"] = new string[] { "选择自定义图标 / Logo 图片", "選擇自訂圖示 / Logo 圖片", "Select custom icon / logo image" };
+            d["dlg_logo_filter"] = new string[] {
+                "图标或图片文件|*.ico;*.png;*.jpg;*.jpeg;*.bmp|所有文件|*.*",
+                "圖示或圖片檔案|*.ico;*.png;*.jpg;*.jpeg;*.bmp|所有檔案|*.*",
+                "Icon or Image Files|*.ico;*.png;*.jpg;*.jpeg;*.bmp|All Files|*.*"
+            };
+            d["err_title"] = new string[] { "错误", "錯誤", "Error" };
+            d["err_logo"] = new string[] { "加载自定义图标失败：", "載入自訂圖示失敗：", "Failed to load custom logo: " };
+            d["err_autostart"] = new string[] { "设置开机自启失败：", "設定開機自動啟動失敗：", "Failed to update startup shortcut: " };
+
+            d["ver_footer"] = new string[] {
+                "v1.0.1 · 代号 Truman",
+                "v1.0.1 · 代號 Truman",
+                "v1.0.1 · Codename Truman"
+            };
+            return d;
+        }
+    }
+
+    // =========================================================================
     // Material Design 3 Color Tokens (Light & Dark Tonal Palettes)
     // =========================================================================
     public class M3Theme
@@ -118,27 +285,27 @@ namespace RefreshRateGuardApp
         {
             M3Theme t = new M3Theme();
             t.IsDark = false;
-            t.Surface = Color.FromArgb(247, 249, 252);               // #F7F9FC
-            t.SurfaceContainerLow = Color.FromArgb(240, 244, 249);   // #F0F4F9
-            t.SurfaceContainer = Color.FromArgb(233, 238, 246);      // #E9EEF6
-            t.SurfaceContainerHighest = Color.FromArgb(221, 227, 234);// #DDE3EA
-            t.SurfaceCard = Color.FromArgb(255, 255, 255);           // #FFFFFF
-            t.Primary = Color.FromArgb(11, 87, 208);                 // #0B57D0
-            t.OnPrimary = Color.FromArgb(255, 255, 255);             // #FFFFFF
-            t.PrimaryContainer = Color.FromArgb(211, 227, 253);      // #D3E3FD
-            t.OnPrimaryContainer = Color.FromArgb(4, 30, 73);        // #041E49
-            t.SecondaryContainer = Color.FromArgb(194, 231, 255);    // #C2E7FF
-            t.OnSecondaryContainer = Color.FromArgb(0, 29, 53);      // #001D35
-            t.SuccessContainer = Color.FromArgb(196, 238, 208);      // #C4EED0
-            t.OnSuccessContainer = Color.FromArgb(15, 82, 35);       // #0F5223
-            t.SuccessDot = Color.FromArgb(20, 108, 46);              // #146C2E
-            t.WarningContainer = Color.FromArgb(255, 224, 178);      // #FFE0B2
-            t.OnWarningContainer = Color.FromArgb(122, 62, 0);       // #7A3E00
-            t.WarningDot = Color.FromArgb(176, 96, 0);               // #B06000
-            t.OnSurface = Color.FromArgb(31, 31, 31);                // #1F1F1F
-            t.OnSurfaceVariant = Color.FromArgb(68, 71, 70);         // #444746
-            t.Outline = Color.FromArgb(116, 119, 117);               // #747775
-            t.OutlineVariant = Color.FromArgb(196, 199, 197);        // #C4C7C5
+            t.Surface = Color.FromArgb(247, 249, 252);
+            t.SurfaceContainerLow = Color.FromArgb(240, 244, 249);
+            t.SurfaceContainer = Color.FromArgb(233, 238, 246);
+            t.SurfaceContainerHighest = Color.FromArgb(221, 227, 234);
+            t.SurfaceCard = Color.FromArgb(255, 255, 255);
+            t.Primary = Color.FromArgb(11, 87, 208);
+            t.OnPrimary = Color.FromArgb(255, 255, 255);
+            t.PrimaryContainer = Color.FromArgb(211, 227, 253);
+            t.OnPrimaryContainer = Color.FromArgb(4, 30, 73);
+            t.SecondaryContainer = Color.FromArgb(194, 231, 255);
+            t.OnSecondaryContainer = Color.FromArgb(0, 29, 53);
+            t.SuccessContainer = Color.FromArgb(196, 238, 208);
+            t.OnSuccessContainer = Color.FromArgb(15, 82, 35);
+            t.SuccessDot = Color.FromArgb(20, 108, 46);
+            t.WarningContainer = Color.FromArgb(255, 224, 178);
+            t.OnWarningContainer = Color.FromArgb(122, 62, 0);
+            t.WarningDot = Color.FromArgb(176, 96, 0);
+            t.OnSurface = Color.FromArgb(31, 31, 31);
+            t.OnSurfaceVariant = Color.FromArgb(68, 71, 70);
+            t.Outline = Color.FromArgb(116, 119, 117);
+            t.OutlineVariant = Color.FromArgb(196, 199, 197);
             t.HoverOverlay = Color.FromArgb(18, 0, 0, 0);
             t.PressOverlay = Color.FromArgb(32, 0, 0, 0);
             return t;
@@ -148,27 +315,27 @@ namespace RefreshRateGuardApp
         {
             M3Theme t = new M3Theme();
             t.IsDark = true;
-            t.Surface = Color.FromArgb(19, 19, 20);                  // #131314
-            t.SurfaceContainerLow = Color.FromArgb(27, 28, 30);      // #1B1C1E
-            t.SurfaceContainer = Color.FromArgb(35, 37, 40);         // #232528
-            t.SurfaceContainerHighest = Color.FromArgb(46, 49, 54);  // #2E3136
-            t.SurfaceCard = Color.FromArgb(30, 31, 34);              // #1E1F22
-            t.Primary = Color.FromArgb(168, 199, 250);               // #A8C7FA
-            t.OnPrimary = Color.FromArgb(6, 46, 111);                // #062E6F
-            t.PrimaryContainer = Color.FromArgb(8, 66, 160);         // #0842A0
-            t.OnPrimaryContainer = Color.FromArgb(211, 227, 253);    // #D3E3FD
-            t.SecondaryContainer = Color.FromArgb(0, 74, 119);       // #004A77
-            t.OnSecondaryContainer = Color.FromArgb(194, 231, 255);  // #C2E7FF
-            t.SuccessContainer = Color.FromArgb(15, 82, 35);         // #0F5223
-            t.OnSuccessContainer = Color.FromArgb(196, 238, 208);    // #C4EED0
-            t.SuccessDot = Color.FromArgb(109, 213, 140);            // #6DD58C
-            t.WarningContainer = Color.FromArgb(92, 49, 0);          // #5C3100
-            t.OnWarningContainer = Color.FromArgb(255, 213, 153);    // #FFD599
-            t.WarningDot = Color.FromArgb(255, 183, 77);             // #FFB74D
-            t.OnSurface = Color.FromArgb(227, 227, 227);             // #E3E3E3
-            t.OnSurfaceVariant = Color.FromArgb(196, 199, 197);      // #C4C7C5
-            t.Outline = Color.FromArgb(142, 145, 143);               // #8E918F
-            t.OutlineVariant = Color.FromArgb(68, 71, 70);           // #444746
+            t.Surface = Color.FromArgb(19, 19, 20);
+            t.SurfaceContainerLow = Color.FromArgb(27, 28, 30);
+            t.SurfaceContainer = Color.FromArgb(35, 37, 40);
+            t.SurfaceContainerHighest = Color.FromArgb(46, 49, 54);
+            t.SurfaceCard = Color.FromArgb(30, 31, 34);
+            t.Primary = Color.FromArgb(168, 199, 250);
+            t.OnPrimary = Color.FromArgb(6, 46, 111);
+            t.PrimaryContainer = Color.FromArgb(8, 66, 160);
+            t.OnPrimaryContainer = Color.FromArgb(211, 227, 253);
+            t.SecondaryContainer = Color.FromArgb(0, 74, 119);
+            t.OnSecondaryContainer = Color.FromArgb(194, 231, 255);
+            t.SuccessContainer = Color.FromArgb(15, 82, 35);
+            t.OnSuccessContainer = Color.FromArgb(196, 238, 208);
+            t.SuccessDot = Color.FromArgb(109, 213, 140);
+            t.WarningContainer = Color.FromArgb(92, 49, 0);
+            t.OnWarningContainer = Color.FromArgb(255, 213, 153);
+            t.WarningDot = Color.FromArgb(255, 183, 77);
+            t.OnSurface = Color.FromArgb(227, 227, 227);
+            t.OnSurfaceVariant = Color.FromArgb(196, 199, 197);
+            t.Outline = Color.FromArgb(142, 145, 143);
+            t.OutlineVariant = Color.FromArgb(68, 71, 70);
             t.HoverOverlay = Color.FromArgb(22, 255, 255, 255);
             t.PressOverlay = Color.FromArgb(38, 255, 255, 255);
             return t;
@@ -238,13 +405,7 @@ namespace RefreshRateGuardApp
         }
     }
 
-    public enum M3ButtonVariant
-    {
-        Filled,
-        Tonal,
-        Outlined,
-        Text
-    }
+    public enum M3ButtonVariant { Filled, Tonal, Outlined, Text }
 
     public class M3Button : Control
     {
@@ -296,13 +457,11 @@ namespace RefreshRateGuardApp
             }
             else if (Variant == M3ButtonVariant.Outlined)
             {
-                fill = Color.Transparent;
                 fg = Theme.Primary;
                 drawBorder = true;
             }
             else
             {
-                fill = Color.Transparent;
                 fg = Theme.Primary;
             }
 
@@ -310,25 +469,16 @@ namespace RefreshRateGuardApp
             {
                 if (fill != Color.Transparent)
                 {
-                    using (SolidBrush br = new SolidBrush(fill))
-                    {
-                        e.Graphics.FillPath(br, path);
-                    }
+                    using (SolidBrush br = new SolidBrush(fill)) e.Graphics.FillPath(br, path);
                 }
                 if (pressing || hovering)
                 {
-                    Color ov = pressing ? Theme.PressOverlay : Theme.HoverOverlay;
-                    using (SolidBrush ob = new SolidBrush(ov))
-                    {
+                    using (SolidBrush ob = new SolidBrush(pressing ? Theme.PressOverlay : Theme.HoverOverlay))
                         e.Graphics.FillPath(ob, path);
-                    }
                 }
                 if (drawBorder)
                 {
-                    using (Pen pen = new Pen(Theme.Outline, 1.1f))
-                    {
-                        e.Graphics.DrawPath(pen, path);
-                    }
+                    using (Pen pen = new Pen(Theme.Outline, 1.1f)) e.Graphics.DrawPath(pen, path);
                 }
             }
 
@@ -380,11 +530,9 @@ namespace RefreshRateGuardApp
             if (ShowDot)
             {
                 float dotSize = 7f;
-                float dotX = 11f;
-                float dotY = (Height - dotSize) / 2f;
                 using (SolidBrush db = new SolidBrush(DotColor))
                 {
-                    e.Graphics.FillEllipse(db, dotX, dotY, dotSize, dotSize);
+                    e.Graphics.FillEllipse(db, 11f, (Height - dotSize) / 2f, dotSize, dotSize);
                 }
                 textLeft = 20f;
                 textWidth = Width - 26f;
@@ -440,10 +588,7 @@ namespace RefreshRateGuardApp
         {
             isChecked = !isChecked;
             Invalidate();
-            if (CheckedChanged != null)
-            {
-                CheckedChanged(this, EventArgs.Empty);
-            }
+            if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
             base.OnClick(e);
         }
 
@@ -453,31 +598,18 @@ namespace RefreshRateGuardApp
             e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
             RectangleF track = new RectangleF(1f, 1f, Width - 2.5f, Height - 2.5f);
-            float trackRadius = track.Height / 2f;
-
-            using (GraphicsPath path = M3Graphics.RoundedRect(track, trackRadius))
+            using (GraphicsPath path = M3Graphics.RoundedRect(track, track.Height / 2f))
             {
                 if (isChecked)
                 {
-                    using (SolidBrush br = new SolidBrush(Theme.Primary))
-                    {
-                        e.Graphics.FillPath(br, path);
-                    }
+                    using (SolidBrush br = new SolidBrush(Theme.Primary)) e.Graphics.FillPath(br, path);
                     if (hovering)
                     {
-                        using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay))
-                        {
-                            e.Graphics.FillPath(ov, path);
-                        }
+                        using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay)) e.Graphics.FillPath(ov, path);
                     }
-
-                    // 20px thumb on right with checkmark
                     float ts = 20f;
                     RectangleF thumb = new RectangleF(track.Right - ts - 3.5f, track.Y + (track.Height - ts) / 2f, ts, ts);
-                    using (SolidBrush tb = new SolidBrush(Theme.OnPrimary))
-                    {
-                        e.Graphics.FillEllipse(tb, thumb);
-                    }
+                    using (SolidBrush tb = new SolidBrush(Theme.OnPrimary)) e.Graphics.FillEllipse(tb, thumb);
                     using (Pen check = new Pen(Theme.Primary, 2.0f))
                     {
                         check.StartCap = LineCap.Round;
@@ -493,28 +625,15 @@ namespace RefreshRateGuardApp
                 }
                 else
                 {
-                    using (SolidBrush br = new SolidBrush(Theme.SurfaceContainerHighest))
-                    {
-                        e.Graphics.FillPath(br, path);
-                    }
+                    using (SolidBrush br = new SolidBrush(Theme.SurfaceContainerHighest)) e.Graphics.FillPath(br, path);
                     if (hovering)
                     {
-                        using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay))
-                        {
-                            e.Graphics.FillPath(ov, path);
-                        }
+                        using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay)) e.Graphics.FillPath(ov, path);
                     }
-                    using (Pen border = new Pen(Theme.Outline, 1.8f))
-                    {
-                        e.Graphics.DrawPath(border, path);
-                    }
-
+                    using (Pen border = new Pen(Theme.Outline, 1.8f)) e.Graphics.DrawPath(border, path);
                     float ts = hovering ? 16f : 14f;
                     RectangleF thumb = new RectangleF(track.X + 6.5f - (ts - 14f) / 2f, track.Y + (track.Height - ts) / 2f, ts, ts);
-                    using (SolidBrush tb = new SolidBrush(Theme.Outline))
-                    {
-                        e.Graphics.FillEllipse(tb, thumb);
-                    }
+                    using (SolidBrush tb = new SolidBrush(Theme.Outline)) e.Graphics.FillEllipse(tb, thumb);
                 }
             }
         }
@@ -607,15 +726,11 @@ namespace RefreshRateGuardApp
                     {
                         selectedIndex = idx;
                         Invalidate();
-                        if (SelectedIndexChanged != null)
-                        {
-                            SelectedIndexChanged(this, EventArgs.Empty);
-                        }
+                        if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty);
                     }
                 };
                 menu.Items.Add(item);
             }
-
             menu.Show(this, new Point(0, Height + 2));
             base.OnClick(e);
         }
@@ -629,21 +744,13 @@ namespace RefreshRateGuardApp
             RectangleF rect = new RectangleF(0.75f, 0.75f, Width - 2f, Height - 2f);
             using (GraphicsPath path = M3Graphics.RoundedRect(rect, 10f))
             {
-                using (SolidBrush br = new SolidBrush(Theme.SurfaceCard))
-                {
-                    e.Graphics.FillPath(br, path);
-                }
+                using (SolidBrush br = new SolidBrush(Theme.SurfaceCard)) e.Graphics.FillPath(br, path);
                 if (hovering)
                 {
-                    using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay))
-                    {
-                        e.Graphics.FillPath(ov, path);
-                    }
+                    using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay)) e.Graphics.FillPath(ov, path);
                 }
                 using (Pen pen = new Pen(hovering ? Theme.Primary : Theme.OutlineVariant, hovering ? 1.4f : 1f))
-                {
                     e.Graphics.DrawPath(pen, path);
-                }
             }
 
             string txt = SelectedItem ?? "";
@@ -656,7 +763,6 @@ namespace RefreshRateGuardApp
                 e.Graphics.DrawString(txt, Font, tb, new RectangleF(12f, 0.5f, Width - 34f, Height), sf);
             }
 
-            // Chevron arrow
             float cx = Width - 16f;
             float cy = Height / 2f + 0.5f;
             using (Pen p = new Pen(Theme.OnSurfaceVariant, 1.6f))
@@ -677,7 +783,7 @@ namespace RefreshRateGuardApp
     public class M3NavRailItem : Control
     {
         public M3Theme Theme = M3Theme.Light();
-        public int IconKind = 0; // 0=monitor, 1=settings, 2=log
+        public int IconKind = 0;
         public bool Selected = false;
         private bool hovering = false;
 
@@ -708,24 +814,17 @@ namespace RefreshRateGuardApp
             {
                 if (Selected)
                 {
-                    using (SolidBrush br = new SolidBrush(Theme.SecondaryContainer))
-                    {
-                        e.Graphics.FillPath(br, path);
-                    }
+                    using (SolidBrush br = new SolidBrush(Theme.SecondaryContainer)) e.Graphics.FillPath(br, path);
                 }
                 if (hovering)
                 {
-                    using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay))
-                    {
-                        e.Graphics.FillPath(ov, path);
-                    }
+                    using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay)) e.Graphics.FillPath(ov, path);
                 }
             }
 
             Color iconColor = Selected ? Theme.OnSecondaryContainer : Theme.OnSurfaceVariant;
             float cx = pill.X + pill.Width / 2f;
             float cy = pill.Y + pill.Height / 2f;
-
             using (Pen pen = new Pen(iconColor, 1.7f))
             {
                 pen.StartCap = LineCap.Round;
@@ -734,18 +833,13 @@ namespace RefreshRateGuardApp
 
                 if (IconKind == 0)
                 {
-                    // Monitor icon
                     RectangleF scr = new RectangleF(cx - 9f, cy - 7f, 18f, 11.5f);
-                    using (GraphicsPath sp = M3Graphics.RoundedRect(scr, 2f))
-                    {
-                        e.Graphics.DrawPath(pen, sp);
-                    }
+                    using (GraphicsPath sp = M3Graphics.RoundedRect(scr, 2f)) e.Graphics.DrawPath(pen, sp);
                     e.Graphics.DrawLine(pen, cx, cy + 4.8f, cx, cy + 7.5f);
                     e.Graphics.DrawLine(pen, cx - 5f, cy + 7.5f, cx + 5f, cy + 7.5f);
                 }
                 else if (IconKind == 1)
                 {
-                    // Sliders / settings icon
                     e.Graphics.DrawLine(pen, cx - 8f, cy - 4.5f, cx + 8f, cy - 4.5f);
                     e.Graphics.DrawLine(pen, cx - 8f, cy + 4.5f, cx + 8f, cy + 4.5f);
                     using (SolidBrush sb = new SolidBrush(Selected ? Theme.SecondaryContainer : Theme.SurfaceContainerLow))
@@ -758,28 +852,23 @@ namespace RefreshRateGuardApp
                 }
                 else
                 {
-                    // Log / document icon
                     RectangleF doc = new RectangleF(cx - 7f, cy - 8f, 14f, 16f);
-                    using (GraphicsPath dp = M3Graphics.RoundedRect(doc, 2f))
-                    {
-                        e.Graphics.DrawPath(pen, dp);
-                    }
+                    using (GraphicsPath dp = M3Graphics.RoundedRect(doc, 2f)) e.Graphics.DrawPath(pen, dp);
                     e.Graphics.DrawLine(pen, cx - 3.8f, cy - 3.5f, cx + 3.8f, cy - 3.5f);
                     e.Graphics.DrawLine(pen, cx - 3.8f, cy + 0.5f, cx + 3.8f, cy + 0.5f);
                     e.Graphics.DrawLine(pen, cx - 3.8f, cy + 4.5f, cx + 1.2f, cy + 4.5f);
                 }
             }
 
-            Font labelFont = Selected ? new Font(Font, FontStyle.Bold) : Font;
-            Color textColor = Selected ? Theme.OnSurface : Theme.OnSurfaceVariant;
-            using (SolidBrush tb = new SolidBrush(textColor))
+            Font lf = Selected ? new Font(Font, FontStyle.Bold) : Font;
+            using (SolidBrush tb = new SolidBrush(Selected ? Theme.OnSurface : Theme.OnSurfaceVariant))
             {
                 StringFormat sf = new StringFormat();
                 sf.Alignment = StringAlignment.Center;
                 sf.LineAlignment = StringAlignment.Center;
-                e.Graphics.DrawString(Text, labelFont, tb, new RectangleF(0f, 36f, Width, 20f), sf);
+                e.Graphics.DrawString(Text, lf, tb, new RectangleF(0f, 36f, Width, 20f), sf);
             }
-            if (Selected) labelFont.Dispose();
+            if (Selected) lf.Dispose();
         }
     }
 
@@ -810,16 +899,10 @@ namespace RefreshRateGuardApp
             e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
             RectangleF rect = new RectangleF(2f, 2f, Width - 4.5f, Height - 4.5f);
-            using (SolidBrush bg = new SolidBrush(Theme.SurfaceContainer))
-            {
-                e.Graphics.FillEllipse(bg, rect);
-            }
+            using (SolidBrush bg = new SolidBrush(Theme.SurfaceContainer)) e.Graphics.FillEllipse(bg, rect);
             if (hovering)
             {
-                using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay))
-                {
-                    e.Graphics.FillEllipse(ov, rect);
-                }
+                using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay)) e.Graphics.FillEllipse(ov, rect);
             }
 
             float cx = Width / 2f;
@@ -829,46 +912,36 @@ namespace RefreshRateGuardApp
             {
                 p.StartCap = LineCap.Round;
                 p.EndCap = LineCap.Round;
-
                 if (GlyphKind == 0)
                 {
-                    // Moon
                     e.Graphics.FillEllipse(b, cx - 6.5f, cy - 6.5f, 13f, 13f);
                     using (SolidBrush cut = new SolidBrush(hovering ? BlendHover(Theme) : Theme.SurfaceContainer))
-                    {
                         e.Graphics.FillEllipse(cut, cx - 2.2f, cy - 8.2f, 11.5f, 11.5f);
-                    }
                 }
                 else if (GlyphKind == 1)
                 {
-                    // Sun
                     e.Graphics.FillEllipse(b, cx - 4.2f, cy - 4.2f, 8.4f, 8.4f);
                     for (int i = 0; i < 8; i++)
                     {
                         double rad = i * Math.PI / 4.0;
-                        float x1 = cx + (float)(Math.Cos(rad) * 6.5);
-                        float y1 = cy + (float)(Math.Sin(rad) * 6.5);
-                        float x2 = cx + (float)(Math.Cos(rad) * 8.6);
-                        float y2 = cy + (float)(Math.Sin(rad) * 8.6);
-                        e.Graphics.DrawLine(p, x1, y1, x2, y2);
+                        e.Graphics.DrawLine(p,
+                            cx + (float)(Math.Cos(rad) * 6.5), cy + (float)(Math.Sin(rad) * 6.5),
+                            cx + (float)(Math.Cos(rad) * 8.6), cy + (float)(Math.Sin(rad) * 8.6));
                     }
                 }
                 else if (GlyphKind == 2)
                 {
-                    // Pause bars
                     e.Graphics.FillRectangle(b, cx - 5f, cy - 5.5f, 3.4f, 11f);
                     e.Graphics.FillRectangle(b, cx + 1.6f, cy - 5.5f, 3.4f, 11f);
                 }
                 else
                 {
-                    // Play triangle
-                    PointF[] tri = new PointF[]
+                    e.Graphics.FillPolygon(b, new PointF[]
                     {
                         new PointF(cx - 4f, cy - 6f),
                         new PointF(cx + 6f, cy),
                         new PointF(cx - 4f, cy + 6f)
-                    };
-                    e.Graphics.FillPolygon(b, tri);
+                    });
                 }
             }
         }
@@ -897,7 +970,7 @@ namespace RefreshRateGuardApp
                      ControlStyles.ResizeRedraw |
                      ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            Size = new Size(80, 78);
+            Size = new Size(98, 84);
             Cursor = Cursors.Hand;
             Font = new Font("Microsoft YaHei UI", 8F, FontStyle.Regular, GraphicsUnit.Point);
         }
@@ -916,20 +989,13 @@ namespace RefreshRateGuardApp
             using (GraphicsPath path = M3Graphics.RoundedRect(rect, 14f))
             {
                 using (SolidBrush bg = new SolidBrush(Selected ? Theme.PrimaryContainer : Theme.SurfaceContainerLow))
-                {
                     e.Graphics.FillPath(bg, path);
-                }
                 if (hovering && !Selected)
                 {
-                    using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay))
-                    {
-                        e.Graphics.FillPath(ov, path);
-                    }
+                    using (SolidBrush ov = new SolidBrush(Theme.HoverOverlay)) e.Graphics.FillPath(ov, path);
                 }
                 using (Pen pen = new Pen(Selected ? Theme.Primary : Theme.OutlineVariant, Selected ? 2.2f : 1f))
-                {
                     e.Graphics.DrawPath(pen, path);
-                }
             }
 
             if (PreviewBitmap != null)
@@ -944,14 +1010,14 @@ namespace RefreshRateGuardApp
                 StringFormat sf = new StringFormat();
                 sf.Alignment = StringAlignment.Center;
                 sf.LineAlignment = StringAlignment.Center;
-                e.Graphics.DrawString(Text, f, tb, new RectangleF(2f, 49f, Width - 4f, 22f), sf);
+                e.Graphics.DrawString(Text, f, tb, new RectangleF(2f, 49f, Width - 4f, 24f), sf);
             }
             if (Selected) f.Dispose();
         }
     }
 
     // =========================================================================
-    // Main Application Form (Material Design 3 Navigation Rail Architecture)
+    // Main Application Form (Material Design 3 · v1.0.1 Truman)
     // =========================================================================
     public class MainForm : Form
     {
@@ -1093,7 +1159,10 @@ namespace RefreshRateGuardApp
         private volatile bool stopListener = false;
 
         private NotifyIcon notifyIcon;
+        private ToolStripMenuItem trayOpenItem;
+        private ToolStripMenuItem trayRestoreItem;
         private ToolStripMenuItem trayPauseItem;
+        private ToolStripMenuItem trayExitItem;
         private Icon currentIcon;
         private IntPtr currentIconHandle = IntPtr.Zero;
         private Bitmap currentPreviewBitmap;
@@ -1129,9 +1198,10 @@ namespace RefreshRateGuardApp
         private Panel pnlPageSettings;
         private M3Card cardPolicy;
         private Label lblPolicyTitle;
-        private Label[] policyTitles = new Label[4];
-        private Label[] policySubs = new Label[4];
-        private Panel[] policyDividers = new Panel[3];
+        private Label[] policyTitles = new Label[5];
+        private Label[] policySubs = new Label[5];
+        private Panel[] policyDividers = new Panel[4];
+        private M3Select selLanguage;
         private M3Select selPoll;
         private M3Switch swAntiFlicker;
         private M3Switch swEnforceRes;
@@ -1140,6 +1210,7 @@ namespace RefreshRateGuardApp
         private Label lblLogoTitle;
         private M3LogoTile[] logoTiles = new M3LogoTile[5];
         private M3Button btnPickLogo;
+        private Label lblVersionFooter;
 
         private Panel pnlPageLogs;
         private M3Card cardLogs;
@@ -1154,6 +1225,7 @@ namespace RefreshRateGuardApp
         private readonly List<MonitorCardUi> monitorCards = new List<MonitorCardUi>();
         private List<MonitorInfo> currentMonitors = new List<MonitorInfo>();
 
+        private string languageSetting = "auto"; // auto | zh-CN | zh-TW | en
         private int pollSeconds = DefaultPollSeconds;
         private bool antiFlickerEnabled = true;
         private bool enforceResolution = false;
@@ -1182,6 +1254,7 @@ namespace RefreshRateGuardApp
             );
 
             LoadSettings();
+            I18n.CurrentLang = I18n.ResolveLanguage(languageSetting);
             theme = darkMode ? M3Theme.Dark() : M3Theme.Light();
 
             currentMonitors = DiscoverMonitors();
@@ -1194,10 +1267,7 @@ namespace RefreshRateGuardApp
             RefreshLogoTilePreviews();
 
             IntPtr h = this.Handle;
-            if (h == IntPtr.Zero)
-            {
-                throw new InvalidOperationException("Failed to create window handle.");
-            }
+            if (h == IntPtr.Zero) throw new InvalidOperationException("Failed to create window handle.");
             SyncTitleBarTheme();
 
             debounceTimer = new System.Windows.Forms.Timer();
@@ -1215,11 +1285,15 @@ namespace RefreshRateGuardApp
 
             LoadExistingLogIntoBox();
             RebuildMonitorCards();
+            ApplyLanguage();
             SelectTab(0);
             isInitializingUi = false;
 
             SaveSettings();
-            WriteLog("GUARD_STARTED: " + BuildMonitorLogSummary(currentMonitors) + " (poll=" + pollSeconds + "s, theme=" + (darkMode ? "dark" : "light") + ", logo=" + logoStyle + ", mode=" + (startMinimized ? "tray" : "gui") + ")");
+            WriteLog(string.Format("GUARD_STARTED {0} ({1}): {2} (poll={3}s, theme={4}, logo={5}, lang={6}/{7}, mode={8})",
+                Program.AppVersion, Program.AppCodename, BuildMonitorLogSummary(currentMonitors),
+                pollSeconds, darkMode ? "dark" : "light", logoStyle, languageSetting, I18n.CurrentLang,
+                startMinimized ? "tray" : "gui"));
             UpdateStatusUi();
 
             pollTimer.Start();
@@ -1257,8 +1331,7 @@ namespace RefreshRateGuardApp
 
         private void BuildUi()
         {
-            this.Text = "RefreshRateGuard · 刷新率守护";
-            this.ClientSize = new Size(740, 560);
+            this.ClientSize = new Size(740, 588);
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
             this.MinimizeBox = true;
@@ -1270,7 +1343,7 @@ namespace RefreshRateGuardApp
             // Left Material 3 Navigation Rail
             pnlRail = new Panel();
             pnlRail.Location = new Point(0, 0);
-            pnlRail.Size = new Size(88, 560);
+            pnlRail.Size = new Size(88, 588);
 
             picLogo = new PictureBox();
             picLogo.Location = new Point(24, 18);
@@ -1279,13 +1352,11 @@ namespace RefreshRateGuardApp
             picLogo.BackColor = Color.Transparent;
             pnlRail.Controls.Add(picLogo);
 
-            string[] navLabels = new string[] { "显示器", "设置", "日志" };
             for (int i = 0; i < 3; i++)
             {
                 int tabIdx = i;
                 M3NavRailItem item = new M3NavRailItem();
                 item.IconKind = i;
-                item.Text = navLabels[i];
                 item.Location = new Point(6, 86 + i * 68);
                 item.Click += delegate(object s, EventArgs e) { SelectTab(tabIdx); };
                 navItems[i] = item;
@@ -1293,15 +1364,13 @@ namespace RefreshRateGuardApp
             }
 
             btnThemeToggle = new M3CircleIconButton();
-            btnThemeToggle.Location = new Point(24, 452);
+            btnThemeToggle.Location = new Point(24, 480);
             btnThemeToggle.Click += new EventHandler(OnToggleThemeClick);
-            toolTip.SetToolTip(btnThemeToggle, "切换浅色 / 深色主题");
             pnlRail.Controls.Add(btnThemeToggle);
 
             btnQuickPause = new M3CircleIconButton();
-            btnQuickPause.Location = new Point(24, 502);
+            btnQuickPause.Location = new Point(24, 530);
             btnQuickPause.Click += new EventHandler(OnTogglePauseClick);
-            toolTip.SetToolTip(btnQuickPause, "暂停 / 恢复自动守护");
             pnlRail.Controls.Add(btnQuickPause);
 
             this.Controls.Add(pnlRail);
@@ -1309,7 +1378,7 @@ namespace RefreshRateGuardApp
             // Right Content Area
             pnlContent = new Panel();
             pnlContent.Location = new Point(88, 0);
-            pnlContent.Size = new Size(652, 560);
+            pnlContent.Size = new Size(652, 588);
             this.Controls.Add(pnlContent);
 
             // Top App Bar
@@ -1331,13 +1400,12 @@ namespace RefreshRateGuardApp
 
             chipGlobalStatus = new M3Chip();
             chipGlobalStatus.ShowDot = true;
-            chipGlobalStatus.Size = new Size(112, 30);
-            chipGlobalStatus.Location = new Point(372, 22);
+            chipGlobalStatus.Size = new Size(116, 30);
+            chipGlobalStatus.Location = new Point(368, 22);
             pnlHeader.Controls.Add(chipGlobalStatus);
 
             btnRestoreAll = new M3Button();
             btnRestoreAll.Variant = M3ButtonVariant.Filled;
-            btnRestoreAll.Text = "立即恢复全部";
             btnRestoreAll.Size = new Size(134, 36);
             btnRestoreAll.Location = new Point(494, 19);
             btnRestoreAll.Click += new EventHandler(OnManualRestoreAllClick);
@@ -1345,7 +1413,6 @@ namespace RefreshRateGuardApp
 
             pnlContent.Controls.Add(pnlHeader);
 
-            // Build 3 Pages
             BuildMonitorsPage();
             BuildSettingsPage();
             BuildLogsPage();
@@ -1355,36 +1422,33 @@ namespace RefreshRateGuardApp
         {
             pnlPageMonitors = new Panel();
             pnlPageMonitors.Location = new Point(0, 74);
-            pnlPageMonitors.Size = new Size(652, 486);
+            pnlPageMonitors.Size = new Size(652, 514);
 
             pnlMonitorScroll = new Panel();
             pnlMonitorScroll.Location = new Point(20, 6);
-            pnlMonitorScroll.Size = new Size(612, 412);
+            pnlMonitorScroll.Size = new Size(612, 438);
             pnlMonitorScroll.AutoScroll = true;
             pnlPageMonitors.Controls.Add(pnlMonitorScroll);
 
             btnRedetect = new M3Button();
             btnRedetect.Variant = M3ButtonVariant.Outlined;
-            btnRedetect.Text = "重新检测屏幕";
-            btnRedetect.Size = new Size(128, 36);
-            btnRedetect.Location = new Point(24, 432);
+            btnRedetect.Size = new Size(136, 36);
+            btnRedetect.Location = new Point(24, 460);
             btnRedetect.Click += new EventHandler(OnRedetectClick);
             pnlPageMonitors.Controls.Add(btnRedetect);
 
             btnRefresh = new M3Button();
             btnRefresh.Variant = M3ButtonVariant.Text;
-            btnRefresh.Text = "刷新状态";
-            btnRefresh.Size = new Size(92, 36);
-            btnRefresh.Location = new Point(160, 432);
+            btnRefresh.Size = new Size(88, 36);
+            btnRefresh.Location = new Point(168, 460);
             btnRefresh.Click += new EventHandler(OnRefreshClick);
             pnlPageMonitors.Controls.Add(btnRefresh);
 
             lblMonitorHint = new Label();
-            lblMonitorHint.Text = "点击窗口 × 缩回托盘继续守护 · 右键托盘可彻底退出";
-            lblMonitorHint.Font = new Font("Microsoft YaHei UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+            lblMonitorHint.Font = new Font("Microsoft YaHei UI", 8.1F, FontStyle.Regular, GraphicsUnit.Point);
             lblMonitorHint.TextAlign = ContentAlignment.MiddleRight;
-            lblMonitorHint.Location = new Point(268, 438);
-            lblMonitorHint.Size = new Size(360, 24);
+            lblMonitorHint.Location = new Point(260, 466);
+            lblMonitorHint.Size = new Size(368, 24);
             pnlPageMonitors.Controls.Add(lblMonitorHint);
 
             pnlContent.Controls.Add(pnlPageMonitors);
@@ -1394,90 +1458,78 @@ namespace RefreshRateGuardApp
         {
             pnlPageSettings = new Panel();
             pnlPageSettings.Location = new Point(0, 74);
-            pnlPageSettings.Size = new Size(652, 486);
+            pnlPageSettings.Size = new Size(652, 514);
 
-            // Card: Guard Policy
+            // Card: Guard Policy (5 rows)
             cardPolicy = new M3Card();
             cardPolicy.CornerRadius = 20;
-            cardPolicy.Location = new Point(24, 8);
-            cardPolicy.Size = new Size(604, 286);
+            cardPolicy.Location = new Point(24, 6);
+            cardPolicy.Size = new Size(604, 304);
 
             lblPolicyTitle = new Label();
-            lblPolicyTitle.Text = "守护策略";
             lblPolicyTitle.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point);
-            lblPolicyTitle.Location = new Point(22, 16);
+            lblPolicyTitle.Location = new Point(22, 13);
             lblPolicyTitle.AutoSize = true;
             cardPolicy.Controls.Add(lblPolicyTitle);
 
-            string[] rowTitles = new string[]
+            for (int i = 0; i < 5; i++)
             {
-                "后台检测间隔",
-                "防闪屏冷却保护",
-                "同时锁定目标分辨率",
-                "开机自动静默启动"
-            };
-            string[] rowSubs = new string[]
-            {
-                "定期校验各已启用屏幕的当前刷新率",
-                "20 秒内同屏连续回退 2 次则冷却 30 秒",
-                "分辨率被改动时一并恢复（全屏游戏切低分建议关闭）",
-                "登录 Windows 后自动缩回右下角系统托盘"
-            };
-
-            for (int i = 0; i < 4; i++)
-            {
-                int ry = 46 + i * 58;
+                int ry = 38 + i * 52;
                 Label t = new Label();
-                t.Text = rowTitles[i];
-                t.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
-                t.Location = new Point(22, ry + 6);
+                t.Font = new Font("Microsoft YaHei UI", 9.25F, FontStyle.Regular, GraphicsUnit.Point);
+                t.Location = new Point(22, ry + 5);
                 t.AutoSize = true;
                 policyTitles[i] = t;
                 cardPolicy.Controls.Add(t);
 
                 Label s = new Label();
-                s.Text = rowSubs[i];
-                s.Font = new Font("Microsoft YaHei UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
-                s.Location = new Point(22, ry + 28);
+                s.Font = new Font("Microsoft YaHei UI", 8.1F, FontStyle.Regular, GraphicsUnit.Point);
+                s.Location = new Point(22, ry + 26);
                 s.AutoSize = true;
                 policySubs[i] = s;
                 cardPolicy.Controls.Add(s);
 
-                if (i < 3)
+                if (i < 4)
                 {
                     Panel div = new Panel();
-                    div.Location = new Point(22, ry + 54);
+                    div.Location = new Point(22, ry + 50);
                     div.Size = new Size(560, 1);
                     policyDividers[i] = div;
                     cardPolicy.Controls.Add(div);
                 }
             }
 
+            // Row 0: Language
+            selLanguage = new M3Select();
+            selLanguage.Size = new Size(148, 32);
+            selLanguage.Location = new Point(434, 46);
+            selLanguage.SelectedIndexChanged += new EventHandler(OnLanguageSelectionChanged);
+            cardPolicy.Controls.Add(selLanguage);
+
+            // Row 1: Poll interval
             selPoll = new M3Select();
-            selPoll.Items.Add("5 秒");
-            selPoll.Items.Add("10 秒");
-            selPoll.Items.Add("15 秒");
-            selPoll.Items.Add("30 秒");
-            SelectPollControl(pollSeconds);
-            selPoll.Size = new Size(96, 32);
-            selPoll.Location = new Point(486, 56);
+            selPoll.Size = new Size(104, 32);
+            selPoll.Location = new Point(478, 98);
             selPoll.SelectedIndexChanged += new EventHandler(OnGlobalSettingChanged);
             cardPolicy.Controls.Add(selPoll);
 
+            // Row 2: Anti-flicker
             swAntiFlicker = new M3Switch();
-            swAntiFlicker.Location = new Point(534, 118);
+            swAntiFlicker.Location = new Point(534, 154);
             swAntiFlicker.Checked = antiFlickerEnabled;
             swAntiFlicker.CheckedChanged += new EventHandler(OnGlobalSettingChanged);
             cardPolicy.Controls.Add(swAntiFlicker);
 
+            // Row 3: Enforce resolution
             swEnforceRes = new M3Switch();
-            swEnforceRes.Location = new Point(534, 176);
+            swEnforceRes.Location = new Point(534, 206);
             swEnforceRes.Checked = enforceResolution;
             swEnforceRes.CheckedChanged += new EventHandler(OnGlobalSettingChanged);
             cardPolicy.Controls.Add(swEnforceRes);
 
+            // Row 4: Auto start
             swAutoStart = new M3Switch();
-            swAutoStart.Location = new Point(534, 234);
+            swAutoStart.Location = new Point(534, 258);
             swAutoStart.Checked = File.Exists(startupLinkPath);
             swAutoStart.CheckedChanged += new EventHandler(OnAutoStartChanged);
             cardPolicy.Controls.Add(swAutoStart);
@@ -1487,33 +1539,29 @@ namespace RefreshRateGuardApp
             // Card: Logo Gallery
             cardLogo = new M3Card();
             cardLogo.CornerRadius = 20;
-            cardLogo.Location = new Point(24, 310);
-            cardLogo.Size = new Size(604, 152);
+            cardLogo.Location = new Point(24, 324);
+            cardLogo.Size = new Size(604, 148);
 
             lblLogoTitle = new Label();
-            lblLogoTitle.Text = "应用图标 Logo";
             lblLogoTitle.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point);
-            lblLogoTitle.Location = new Point(22, 16);
+            lblLogoTitle.Location = new Point(22, 14);
             lblLogoTitle.AutoSize = true;
             cardLogo.Controls.Add(lblLogoTitle);
 
             btnPickLogo = new M3Button();
             btnPickLogo.Variant = M3ButtonVariant.Outlined;
-            btnPickLogo.Text = "自选图片...";
             btnPickLogo.Size = new Size(108, 30);
-            btnPickLogo.Location = new Point(474, 12);
+            btnPickLogo.Location = new Point(474, 10);
             btnPickLogo.Click += new EventHandler(OnPickCustomLogoClick);
             cardLogo.Controls.Add(btnPickLogo);
 
-            string[] tileNames = new string[] { "守护盾", "流畅帧", "高刷表", "简约 Hz", "自定义" };
             for (int i = 0; i < 5; i++)
             {
                 int idx = i;
                 M3LogoTile tile = new M3LogoTile();
                 tile.StyleIndex = i;
-                tile.Text = tileNames[i];
-                tile.Size = new Size(98, 86);
-                tile.Location = new Point(22 + i * 114, 50);
+                tile.Size = new Size(98, 84);
+                tile.Location = new Point(22 + i * 114, 48);
                 tile.Selected = (logoStyle == i);
                 tile.Click += delegate(object s, EventArgs e) { OnLogoTileClick(idx); };
                 logoTiles[i] = tile;
@@ -1521,6 +1569,14 @@ namespace RefreshRateGuardApp
             }
 
             pnlPageSettings.Controls.Add(cardLogo);
+
+            lblVersionFooter = new Label();
+            lblVersionFooter.Font = new Font("Microsoft YaHei UI", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+            lblVersionFooter.TextAlign = ContentAlignment.MiddleCenter;
+            lblVersionFooter.Location = new Point(24, 480);
+            lblVersionFooter.Size = new Size(604, 22);
+            pnlPageSettings.Controls.Add(lblVersionFooter);
+
             pnlContent.Controls.Add(pnlPageSettings);
         }
 
@@ -1528,15 +1584,14 @@ namespace RefreshRateGuardApp
         {
             pnlPageLogs = new Panel();
             pnlPageLogs.Location = new Point(0, 74);
-            pnlPageLogs.Size = new Size(652, 486);
+            pnlPageLogs.Size = new Size(652, 514);
 
             cardLogs = new M3Card();
             cardLogs.CornerRadius = 20;
-            cardLogs.Location = new Point(24, 8);
-            cardLogs.Size = new Size(604, 454);
+            cardLogs.Location = new Point(24, 6);
+            cardLogs.Size = new Size(604, 482);
 
             lblLogsTitle = new Label();
-            lblLogsTitle.Text = "guard.log · 最近 200 条记录";
             lblLogsTitle.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point);
             lblLogsTitle.Location = new Point(22, 18);
             lblLogsTitle.AutoSize = true;
@@ -1544,23 +1599,21 @@ namespace RefreshRateGuardApp
 
             btnOpenFolder = new M3Button();
             btnOpenFolder.Variant = M3ButtonVariant.Tonal;
-            btnOpenFolder.Text = "打开目录";
-            btnOpenFolder.Size = new Size(98, 32);
-            btnOpenFolder.Location = new Point(384, 13);
+            btnOpenFolder.Size = new Size(106, 32);
+            btnOpenFolder.Location = new Point(374, 13);
             btnOpenFolder.Click += new EventHandler(OnOpenFolderClick);
             cardLogs.Controls.Add(btnOpenFolder);
 
             btnClearLog = new M3Button();
             btnClearLog.Variant = M3ButtonVariant.Outlined;
-            btnClearLog.Text = "清空日志";
-            btnClearLog.Size = new Size(92, 32);
-            btnClearLog.Location = new Point(490, 13);
+            btnClearLog.Size = new Size(98, 32);
+            btnClearLog.Location = new Point(488, 13);
             btnClearLog.Click += new EventHandler(OnClearLogClick);
             cardLogs.Controls.Add(btnClearLog);
 
             pnlLogInner = new Panel();
             pnlLogInner.Location = new Point(20, 56);
-            pnlLogInner.Size = new Size(564, 378);
+            pnlLogInner.Size = new Size(564, 406);
             pnlLogInner.Padding = new Padding(10);
 
             txtLog = new TextBox();
@@ -1577,6 +1630,127 @@ namespace RefreshRateGuardApp
             pnlContent.Controls.Add(pnlPageLogs);
         }
 
+        private void PopulateLanguageSelect()
+        {
+            if (selLanguage == null) return;
+            bool prev = isInitializingUi;
+            isInitializingUi = true;
+            selLanguage.Items.Clear();
+            selLanguage.Items.Add(I18n.T("lang_auto"));
+            selLanguage.Items.Add("简体中文");
+            selLanguage.Items.Add("繁體中文");
+            selLanguage.Items.Add("English");
+
+            string norm = I18n.NormalizeSetting(languageSetting);
+            if (norm == "zh-CN") selLanguage.SelectedIndex = 1;
+            else if (norm == "zh-TW") selLanguage.SelectedIndex = 2;
+            else if (norm == "en") selLanguage.SelectedIndex = 3;
+            else selLanguage.SelectedIndex = 0;
+            selLanguage.Invalidate();
+            isInitializingUi = prev;
+        }
+
+        private void PopulatePollSelect()
+        {
+            if (selPoll == null) return;
+            bool prev = isInitializingUi;
+            isInitializingUi = true;
+            selPoll.Items.Clear();
+            selPoll.Items.Add(string.Format(I18n.T("sec_unit"), 5));
+            selPoll.Items.Add(string.Format(I18n.T("sec_unit"), 10));
+            selPoll.Items.Add(string.Format(I18n.T("sec_unit"), 15));
+            selPoll.Items.Add(string.Format(I18n.T("sec_unit"), 30));
+
+            if (pollSeconds <= 5) selPoll.SelectedIndex = 0;
+            else if (pollSeconds <= 10) selPoll.SelectedIndex = 1;
+            else if (pollSeconds <= 15) selPoll.SelectedIndex = 2;
+            else selPoll.SelectedIndex = 3;
+            selPoll.Invalidate();
+            isInitializingUi = prev;
+        }
+
+        private void ApplyLanguage()
+        {
+            this.Text = I18n.T("window_title");
+
+            navItems[0].Text = I18n.T("nav_displays"); navItems[0].Invalidate();
+            navItems[1].Text = I18n.T("nav_settings"); navItems[1].Invalidate();
+            navItems[2].Text = I18n.T("nav_logs"); navItems[2].Invalidate();
+
+            toolTip.SetToolTip(btnThemeToggle, I18n.T("tip_theme"));
+            toolTip.SetToolTip(btnQuickPause, I18n.T("tip_pause"));
+
+            btnRestoreAll.Text = I18n.T("btn_restore_all");
+            btnRedetect.Text = I18n.T("btn_redetect");
+            btnRefresh.Text = I18n.T("btn_refresh");
+            lblMonitorHint.Text = I18n.T("hint_tray");
+
+            lblPolicyTitle.Text = I18n.T("card_policy");
+            policyTitles[0].Text = I18n.T("set_lang_title");
+            policySubs[0].Text = I18n.T("set_lang_sub");
+            policyTitles[1].Text = I18n.T("set_poll_title");
+            policySubs[1].Text = I18n.T("set_poll_sub");
+            policyTitles[2].Text = I18n.T("set_flicker_title");
+            policySubs[2].Text = I18n.T("set_flicker_sub");
+            policyTitles[3].Text = I18n.T("set_res_title");
+            policySubs[3].Text = I18n.T("set_res_sub");
+            policyTitles[4].Text = I18n.T("set_auto_title");
+            policySubs[4].Text = I18n.T("set_auto_sub");
+
+            PopulateLanguageSelect();
+            PopulatePollSelect();
+
+            lblLogoTitle.Text = I18n.T("card_logo");
+            btnPickLogo.Text = I18n.T("btn_browse");
+            for (int i = 0; i < 5; i++)
+            {
+                logoTiles[i].Text = I18n.T("logo_" + i);
+                logoTiles[i].Invalidate();
+            }
+            lblVersionFooter.Text = I18n.T("ver_footer");
+
+            lblLogsTitle.Text = I18n.T("card_logs");
+            btnOpenFolder.Text = I18n.T("btn_open_folder");
+            btnClearLog.Text = I18n.T("btn_clear_log");
+
+            if (trayOpenItem != null) trayOpenItem.Text = I18n.T("tray_open");
+            if (trayRestoreItem != null) trayRestoreItem.Text = I18n.T("tray_restore");
+            if (trayExitItem != null) trayExitItem.Text = I18n.T("tray_exit");
+
+            for (int i = 0; i < monitorCards.Count; i++)
+            {
+                MonitorCardUi ui = monitorCards[i];
+                ui.ChipRole.Text = ui.Info.IsPrimary ? I18n.T("role_primary") : I18n.T("role_secondary");
+                ui.ChipRole.Invalidate();
+                ui.LblRes.Text = I18n.T("lbl_target_res");
+                ui.LblHz.Text = I18n.T("lbl_target_hz");
+                ui.BtnRestoreOne.Text = I18n.T("btn_restore_one");
+                ui.BtnRestoreOne.Invalidate();
+            }
+
+            UpdateTabHeader();
+            UpdateStatusUi();
+        }
+
+        private void UpdateTabHeader()
+        {
+            if (activeTab == 0)
+            {
+                lblPageTitle.Text = I18n.T("title_displays");
+                lblPageSub.Text = I18n.T("sub_displays");
+            }
+            else if (activeTab == 1)
+            {
+                lblPageTitle.Text = I18n.T("title_settings");
+                lblPageSub.Text = I18n.T("sub_settings");
+            }
+            else
+            {
+                lblPageTitle.Text = I18n.T("title_logs");
+                lblPageSub.Text = I18n.T("sub_logs");
+            }
+        }
+
         private void SelectTab(int index)
         {
             activeTab = index;
@@ -1590,23 +1764,9 @@ namespace RefreshRateGuardApp
             pnlPageSettings.Visible = (index == 1);
             pnlPageLogs.Visible = (index == 2);
 
-            if (index == 0)
-            {
-                lblPageTitle.Text = "显示器守护";
-                lblPageSub.Text = "按显示器型号独立锁定目标分辨率与刷新率";
-                RefreshMonitorCardsData();
-            }
-            else if (index == 1)
-            {
-                lblPageTitle.Text = "设置与外观";
-                lblPageSub.Text = "配置检测策略、主题配色与图标 Logo";
-                RefreshLogoTilePreviews();
-            }
-            else
-            {
-                lblPageTitle.Text = "运行日志";
-                lblPageSub.Text = "查看刷新率变更、防闪屏冷却与守护事件";
-            }
+            UpdateTabHeader();
+            if (index == 0) RefreshMonitorCardsData();
+            else if (index == 1) RefreshLogoTilePreviews();
         }
 
         private void ApplyThemeToAll()
@@ -1623,6 +1783,7 @@ namespace RefreshRateGuardApp
             lblPageTitle.ForeColor = theme.OnSurface;
             lblPageSub.ForeColor = theme.OnSurfaceVariant;
             lblMonitorHint.ForeColor = theme.OnSurfaceVariant;
+            lblVersionFooter.ForeColor = theme.OnSurfaceVariant;
 
             btnRestoreAll.Theme = theme; btnRestoreAll.Invalidate();
             btnRedetect.Theme = theme; btnRedetect.Invalidate();
@@ -1635,29 +1796,29 @@ namespace RefreshRateGuardApp
             }
 
             btnThemeToggle.Theme = theme;
-            btnThemeToggle.GlyphKind = theme.IsDark ? 1 : 0; // sun in dark mode, moon in light mode
+            btnThemeToggle.GlyphKind = theme.IsDark ? 1 : 0;
             btnThemeToggle.Invalidate();
 
             btnQuickPause.Theme = theme;
             btnQuickPause.GlyphKind = isPaused ? 3 : 2;
             btnQuickPause.Invalidate();
 
-            // Settings page
             cardPolicy.CardFill = theme.SurfaceCard;
             cardPolicy.BorderColor = theme.OutlineVariant;
             cardPolicy.Invalidate();
             lblPolicyTitle.ForeColor = theme.Primary;
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 policyTitles[i].ForeColor = theme.OnSurface;
                 policySubs[i].ForeColor = theme.OnSurfaceVariant;
             }
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
             {
                 policyDividers[i].BackColor = theme.OutlineVariant;
             }
 
+            selLanguage.Theme = theme; selLanguage.Invalidate();
             selPoll.Theme = theme; selPoll.Invalidate();
             swAntiFlicker.Theme = theme; swAntiFlicker.Invalidate();
             swEnforceRes.Theme = theme; swEnforceRes.Invalidate();
@@ -1676,7 +1837,6 @@ namespace RefreshRateGuardApp
                 logoTiles[i].Invalidate();
             }
 
-            // Logs page
             cardLogs.CardFill = theme.SurfaceCard;
             cardLogs.BorderColor = theme.OutlineVariant;
             cardLogs.Invalidate();
@@ -1687,11 +1847,8 @@ namespace RefreshRateGuardApp
             txtLog.BackColor = theme.SurfaceContainerLow;
             txtLog.ForeColor = theme.OnSurface;
 
-            // Monitor cards
             for (int i = 0; i < monitorCards.Count; i++)
-            {
                 ApplyThemeToMonitorCard(monitorCards[i]);
-            }
 
             UpdateStatusUi();
             SyncTitleBarTheme();
@@ -1723,31 +1880,31 @@ namespace RefreshRateGuardApp
         {
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem openItem = new ToolStripMenuItem("打开主界面");
-            openItem.Font = new Font(menu.Font, FontStyle.Bold);
-            openItem.Click += new EventHandler(OnShowWindowMenuClick);
-            menu.Items.Add(openItem);
+            trayOpenItem = new ToolStripMenuItem(I18n.T("tray_open"));
+            trayOpenItem.Font = new Font(menu.Font, FontStyle.Bold);
+            trayOpenItem.Click += new EventHandler(OnShowWindowMenuClick);
+            menu.Items.Add(trayOpenItem);
 
-            ToolStripMenuItem restoreItem = new ToolStripMenuItem("立即恢复全部屏幕");
-            restoreItem.Click += new EventHandler(OnManualRestoreAllClick);
-            menu.Items.Add(restoreItem);
+            trayRestoreItem = new ToolStripMenuItem(I18n.T("tray_restore"));
+            trayRestoreItem.Click += new EventHandler(OnManualRestoreAllClick);
+            menu.Items.Add(trayRestoreItem);
 
-            trayPauseItem = new ToolStripMenuItem("暂停自动守护");
+            trayPauseItem = new ToolStripMenuItem(I18n.T("tray_pause"));
             trayPauseItem.Click += new EventHandler(OnTogglePauseClick);
             menu.Items.Add(trayPauseItem);
 
             menu.Items.Add(new ToolStripSeparator());
 
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("退出程序");
-            exitItem.Click += new EventHandler(OnExitClick);
-            menu.Items.Add(exitItem);
+            trayExitItem = new ToolStripMenuItem(I18n.T("tray_exit"));
+            trayExitItem.Click += new EventHandler(OnExitClick);
+            menu.Items.Add(trayExitItem);
 
             notifyIcon = new NotifyIcon();
             notifyIcon.ContextMenuStrip = menu;
             notifyIcon.Visible = true;
             notifyIcon.MouseClick += new MouseEventHandler(OnTrayMouseClick);
             notifyIcon.DoubleClick += new EventHandler(OnShowWindowMenuClick);
-            SetTooltip("RefreshRateGuard: 正在运行");
+            SetTooltip("RefreshRateGuard");
         }
 
         private void ApplyLogoAssets()
@@ -1761,10 +1918,7 @@ namespace RefreshRateGuardApp
             Icon oldIcon = currentIcon;
             IntPtr oldHandle = currentIconHandle;
             this.Icon = newIcon;
-            if (notifyIcon != null)
-            {
-                notifyIcon.Icon = newIcon;
-            }
+            if (notifyIcon != null) notifyIcon.Icon = newIcon;
             currentIcon = newIcon;
             currentIconHandle = newHandle;
 
@@ -1776,9 +1930,7 @@ namespace RefreshRateGuardApp
                 Image oldImg = picLogo.Image;
                 picLogo.Image = newPreview;
                 if (currentPreviewBitmap != null && currentPreviewBitmap != oldImg)
-                {
                     currentPreviewBitmap.Dispose();
-                }
                 if (oldImg != null) oldImg.Dispose();
                 currentPreviewBitmap = newPreview;
             }
@@ -1796,13 +1948,9 @@ namespace RefreshRateGuardApp
                 if (tile == null || tile.IsDisposed) continue;
                 Bitmap old = tile.PreviewBitmap;
                 if (i == 4 && (string.IsNullOrEmpty(customLogoPath) || !File.Exists(customLogoPath)))
-                {
                     tile.PreviewBitmap = CreateCustomPlaceholderBitmap(72, theme);
-                }
                 else
-                {
                     tile.PreviewBitmap = CreateLogoBitmap(72, i, customLogoPath, false);
-                }
                 tile.Selected = (logoStyle == i);
                 tile.Invalidate();
                 if (old != null) old.Dispose();
@@ -1889,7 +2037,6 @@ namespace RefreshRateGuardApp
                     int effective = (style == 4) ? 0 : style;
                     if (effective == 0)
                     {
-                        // 守护盾: Material 3 Classic Blue gradient + crisp white shield + pulse wave
                         using (GraphicsPath bgPath = M3Graphics.RoundedRect(card, radius))
                         using (LinearGradientBrush bg = new LinearGradientBrush(card, Color.FromArgb(26, 115, 232), Color.FromArgb(11, 87, 208), 135f))
                         {
@@ -1900,16 +2047,8 @@ namespace RefreshRateGuardApp
                         float cx = size * 0.50f;
                         shield.StartFigure();
                         shield.AddLine(cx, size * 0.18f, size * 0.77f, size * 0.28f);
-                        shield.AddBezier(
-                            size * 0.77f, size * 0.28f,
-                            size * 0.78f, size * 0.57f,
-                            size * 0.67f, size * 0.73f,
-                            cx, size * 0.83f);
-                        shield.AddBezier(
-                            cx, size * 0.83f,
-                            size * 0.33f, size * 0.73f,
-                            size * 0.22f, size * 0.57f,
-                            size * 0.23f, size * 0.28f);
+                        shield.AddBezier(size * 0.77f, size * 0.28f, size * 0.78f, size * 0.57f, size * 0.67f, size * 0.73f, cx, size * 0.83f);
+                        shield.AddBezier(cx, size * 0.83f, size * 0.33f, size * 0.73f, size * 0.22f, size * 0.57f, size * 0.23f, size * 0.28f);
                         shield.CloseFigure();
 
                         using (SolidBrush sFill = new SolidBrush(Color.FromArgb(46, 255, 255, 255)))
@@ -1939,39 +2078,28 @@ namespace RefreshRateGuardApp
                     }
                     else if (effective == 1)
                     {
-                        // 流畅帧: Indigo -> Violet gradient + 3 layered motion frames (high FPS metaphor, no numbers)
                         using (GraphicsPath bgPath = M3Graphics.RoundedRect(card, radius))
                         using (LinearGradientBrush bg = new LinearGradientBrush(card, Color.FromArgb(79, 70, 229), Color.FromArgb(124, 58, 237), 45f))
                         {
                             g.FillPath(bg, bgPath);
                         }
-
                         float fw = size * 0.40f;
                         float fh = size * 0.42f;
                         float fr = size * 0.07f;
 
-                        RectangleF f1 = new RectangleF(size * 0.16f, size * 0.21f, fw, fh);
-                        using (GraphicsPath p1 = M3Graphics.RoundedRect(f1, fr))
+                        using (GraphicsPath p1 = M3Graphics.RoundedRect(new RectangleF(size * 0.16f, size * 0.21f, fw, fh), fr))
                         using (SolidBrush b1 = new SolidBrush(Color.FromArgb(85, 255, 255, 255)))
-                        {
                             g.FillPath(b1, p1);
-                        }
 
-                        RectangleF f2 = new RectangleF(size * 0.30f, size * 0.29f, fw, fh);
-                        using (GraphicsPath p2 = M3Graphics.RoundedRect(f2, fr))
+                        using (GraphicsPath p2 = M3Graphics.RoundedRect(new RectangleF(size * 0.30f, size * 0.29f, fw, fh), fr))
                         using (SolidBrush b2 = new SolidBrush(Color.FromArgb(160, 255, 255, 255)))
-                        {
                             g.FillPath(b2, p2);
-                        }
 
                         RectangleF f3 = new RectangleF(size * 0.44f, size * 0.37f, fw, fh);
                         using (GraphicsPath p3 = M3Graphics.RoundedRect(f3, fr))
                         using (SolidBrush b3 = new SolidBrush(Color.White))
-                        {
                             g.FillPath(b3, p3);
-                        }
 
-                        // Subtle inner play/motion chevron on front frame
                         using (SolidBrush accent = new SolidBrush(Color.FromArgb(99, 102, 241)))
                         {
                             g.FillPolygon(accent, new PointF[]
@@ -1984,7 +2112,6 @@ namespace RefreshRateGuardApp
                     }
                     else if (effective == 2)
                     {
-                        // 高刷表: Dark Graphite card + clean semicircle refresh gauge + cyan-mint arc + white needle
                         using (GraphicsPath bgPath = M3Graphics.RoundedRect(card, radius))
                         using (SolidBrush bg = new SolidBrush(Color.FromArgb(30, 32, 37)))
                         using (Pen border = new Pen(Color.FromArgb(52, 58, 70), Math.Max(1f, size * 0.03f)))
@@ -1992,7 +2119,6 @@ namespace RefreshRateGuardApp
                             g.FillPath(bg, bgPath);
                             g.DrawPath(border, bgPath);
                         }
-
                         RectangleF arcRect = new RectangleF(size * 0.18f, size * 0.23f, size * 0.64f, size * 0.64f);
                         float stroke = Math.Max(2f, size * 0.10f);
                         using (Pen track = new Pen(Color.FromArgb(58, 65, 78), stroke))
@@ -2001,7 +2127,6 @@ namespace RefreshRateGuardApp
                             track.EndCap = LineCap.Round;
                             g.DrawArc(track, arcRect, 155f, 230f);
                         }
-
                         using (LinearGradientBrush grad = new LinearGradientBrush(arcRect, Color.FromArgb(6, 182, 212), Color.FromArgb(52, 211, 153), 0f))
                         using (Pen activeArc = new Pen(grad, stroke))
                         {
@@ -2009,34 +2134,24 @@ namespace RefreshRateGuardApp
                             activeArc.EndCap = LineCap.Round;
                             g.DrawArc(activeArc, arcRect, 200f, 185f);
                         }
-
                         float pivX = size * 0.50f;
                         float pivY = size * 0.57f;
-                        float tipX = size * 0.68f;
-                        float tipY = size * 0.38f;
                         using (Pen needle = new Pen(Color.White, Math.Max(1.6f, size * 0.07f)))
                         {
                             needle.StartCap = LineCap.Round;
                             needle.EndCap = LineCap.Round;
-                            g.DrawLine(needle, pivX, pivY, tipX, tipY);
+                            g.DrawLine(needle, pivX, pivY, size * 0.68f, size * 0.38f);
                         }
                         float hub = size * 0.14f;
                         using (SolidBrush hb = new SolidBrush(Color.White))
-                        {
                             g.FillEllipse(hb, pivX - hub / 2f, pivY - hub / 2f, hub, hub);
-                        }
-
-                        // Subtle base pill line
                         RectangleF baseBar = new RectangleF(size * 0.32f, size * 0.74f, size * 0.36f, size * 0.07f);
                         using (GraphicsPath bp = M3Graphics.RoundedRect(baseBar, size * 0.035f))
                         using (SolidBrush bb = new SolidBrush(Color.FromArgb(75, 85, 99)))
-                        {
                             g.FillPath(bb, bp);
-                        }
                     }
                     else
                     {
-                        // 简约 Hz: Material 3 Tonal Blue card + bold "Hz" unit mark (no specific numbers)
                         using (GraphicsPath bgPath = M3Graphics.RoundedRect(card, radius))
                         using (SolidBrush bg = new SolidBrush(Color.FromArgb(211, 227, 253)))
                         using (Pen border = new Pen(Color.FromArgb(168, 199, 250), Math.Max(1f, size * 0.03f)))
@@ -2044,7 +2159,6 @@ namespace RefreshRateGuardApp
                             g.FillPath(bg, bgPath);
                             g.DrawPath(border, bgPath);
                         }
-
                         using (Font f = new Font("Segoe UI", size * 0.42f, FontStyle.Bold, GraphicsUnit.Pixel))
                         using (SolidBrush tb = new SolidBrush(Color.FromArgb(11, 87, 208)))
                         {
@@ -2053,13 +2167,10 @@ namespace RefreshRateGuardApp
                             sf.LineAlignment = StringAlignment.Center;
                             g.DrawString("Hz", f, tb, new RectangleF(0f, size * 0.12f, size, size * 0.58f), sf);
                         }
-
                         RectangleF bar = new RectangleF(size * 0.25f, size * 0.71f, size * 0.50f, size * 0.095f);
                         using (GraphicsPath bp = M3Graphics.RoundedRect(bar, size * 0.048f))
                         using (LinearGradientBrush accent = new LinearGradientBrush(bar, Color.FromArgb(11, 87, 208), Color.FromArgb(14, 165, 233), 0f))
-                        {
                             g.FillPath(accent, bp);
-                        }
                     }
                 }
 
@@ -2271,10 +2382,9 @@ namespace RefreshRateGuardApp
                 ui.Card = card;
                 ui.SuppressEvents = true;
 
-                // Row 1: Role chip + Monitor name + Current mode chip + Switch
                 M3Chip chipRole = new M3Chip();
-                chipRole.Text = mon.IsPrimary ? "主屏" : "副屏";
-                chipRole.Size = new Size(50, 24);
+                chipRole.Text = mon.IsPrimary ? I18n.T("role_primary") : I18n.T("role_secondary");
+                chipRole.Size = new Size(76, 24);
                 chipRole.Location = new Point(20, 19);
                 ui.ChipRole = chipRole;
                 card.Controls.Add(chipRole);
@@ -2282,7 +2392,7 @@ namespace RefreshRateGuardApp
                 Label lblTitle = new Label();
                 lblTitle.Text = mon.Key + " · " + mon.DeviceName.Replace(@"\\.\", "");
                 lblTitle.Font = new Font("Microsoft YaHei UI", 10.5F, FontStyle.Bold, GraphicsUnit.Point);
-                lblTitle.Location = new Point(78, 18);
+                lblTitle.Location = new Point(104, 18);
                 lblTitle.AutoSize = true;
                 ui.LblTitle = lblTitle;
                 card.Controls.Add(lblTitle);
@@ -2300,9 +2410,8 @@ namespace RefreshRateGuardApp
                 ui.SwEnabled = sw;
                 card.Controls.Add(sw);
 
-                // Row 2: Target resolution + Target Hz + Restore single button
                 Label lblRes = new Label();
-                lblRes.Text = "目标分辨率";
+                lblRes.Text = I18n.T("lbl_target_res");
                 lblRes.Font = new Font("Microsoft YaHei UI", 8.5F, FontStyle.Regular, GraphicsUnit.Point);
                 lblRes.Location = new Point(20, 72);
                 lblRes.AutoSize = true;
@@ -2311,7 +2420,7 @@ namespace RefreshRateGuardApp
 
                 M3Select selRes = new M3Select();
                 selRes.Size = new Size(134, 34);
-                selRes.Location = new Point(92, 65);
+                selRes.Location = new Point(98, 65);
                 string tResKey = rule.TargetWidth + "x" + rule.TargetHeight;
                 int selIdx = 0;
                 for (int r = 0; r < mon.SortedResolutions.Count; r++)
@@ -2325,29 +2434,28 @@ namespace RefreshRateGuardApp
                 card.Controls.Add(selRes);
 
                 Label lblHz = new Label();
-                lblHz.Text = "目标刷新率";
+                lblHz.Text = I18n.T("lbl_target_hz");
                 lblHz.Font = new Font("Microsoft YaHei UI", 8.5F, FontStyle.Regular, GraphicsUnit.Point);
-                lblHz.Location = new Point(248, 72);
+                lblHz.Location = new Point(250, 72);
                 lblHz.AutoSize = true;
                 ui.LblHz = lblHz;
                 card.Controls.Add(lblHz);
 
                 M3Select selHz = new M3Select();
                 selHz.Size = new Size(106, 34);
-                selHz.Location = new Point(320, 65);
+                selHz.Location = new Point(324, 65);
                 ui.SelHz = selHz;
                 PopulateCardHzSelect(ui, tResKey, rule.TargetHz);
                 card.Controls.Add(selHz);
 
                 M3Button btnOne = new M3Button();
                 btnOne.Variant = M3ButtonVariant.Tonal;
-                btnOne.Text = "恢复此屏";
+                btnOne.Text = I18n.T("btn_restore_one");
                 btnOne.Size = new Size(104, 34);
                 btnOne.Location = new Point(cardW - 122, 65);
                 ui.BtnRestoreOne = btnOne;
                 card.Controls.Add(btnOne);
 
-                // Events
                 MonitorCardUi cap = ui;
                 sw.CheckedChanged += delegate(object s, EventArgs e)
                 {
@@ -2510,43 +2618,43 @@ namespace RefreshRateGuardApp
 
             if (isPaused)
             {
-                chipGlobalStatus.Text = "已暂停";
+                chipGlobalStatus.Text = I18n.T("status_paused");
                 chipGlobalStatus.ChipFill = theme.SurfaceContainerHighest;
                 chipGlobalStatus.ChipText = theme.OnSurfaceVariant;
                 chipGlobalStatus.DotColor = theme.Outline;
-                if (trayPauseItem != null) trayPauseItem.Text = "恢复自动守护";
+                if (trayPauseItem != null) trayPauseItem.Text = I18n.T("tray_resume");
                 btnQuickPause.GlyphKind = 3;
             }
             else if (maxCooldown > 0)
             {
-                chipGlobalStatus.Text = "冷却中 " + maxCooldown + "s";
+                chipGlobalStatus.Text = string.Format(I18n.T("status_cooldown_fmt"), maxCooldown);
                 chipGlobalStatus.ChipFill = theme.WarningContainer;
                 chipGlobalStatus.ChipText = theme.OnWarningContainer;
                 chipGlobalStatus.DotColor = theme.WarningDot;
-                if (trayPauseItem != null) trayPauseItem.Text = "暂停自动守护";
+                if (trayPauseItem != null) trayPauseItem.Text = I18n.T("tray_pause");
                 btnQuickPause.GlyphKind = 2;
             }
             else
             {
-                chipGlobalStatus.Text = "守护运行中";
+                chipGlobalStatus.Text = I18n.T("status_active");
                 chipGlobalStatus.ChipFill = theme.SuccessContainer;
                 chipGlobalStatus.ChipText = theme.OnSuccessContainer;
                 chipGlobalStatus.DotColor = theme.SuccessDot;
-                if (trayPauseItem != null) trayPauseItem.Text = "暂停自动守护";
+                if (trayPauseItem != null) trayPauseItem.Text = I18n.T("tray_pause");
                 btnQuickPause.GlyphKind = 2;
             }
             chipGlobalStatus.Invalidate();
             btnQuickPause.Invalidate();
 
             StringBuilder sb = new StringBuilder();
-            sb.Append(isPaused ? "已暂停" : (maxCooldown > 0 ? "冷却中" : "守护中"));
+            sb.Append(isPaused ? I18n.T("tray_paused") : (maxCooldown > 0 ? I18n.T("tray_cooldown") : I18n.T("tray_active")));
             if (currentMonitors.Count > 0)
             {
                 sb.Append(" | ");
                 for (int i = 0; i < currentMonitors.Count; i++)
                 {
                     if (i > 0) sb.Append(" ");
-                    sb.Append(currentMonitors[i].IsPrimary ? "主" : "副");
+                    sb.Append(currentMonitors[i].IsPrimary ? I18n.T("tray_p_short") : I18n.T("tray_s_short"));
                     sb.Append(currentMonitors[i].CurHz);
                     sb.Append("Hz");
                 }
@@ -2599,10 +2707,7 @@ namespace RefreshRateGuardApp
                 RestoreSingleMonitor(mon, rule, reason, force);
             }
 
-            if (Visible && activeTab == 0)
-            {
-                RefreshMonitorCardsData();
-            }
+            if (Visible && activeTab == 0) RefreshMonitorCardsData();
             UpdateStatusUi();
         }
 
@@ -2623,9 +2728,7 @@ namespace RefreshRateGuardApp
                     rule.CooldownUntilUtc = DateTime.MinValue;
                 }
                 if (force)
-                {
                     WriteLog(string.Format("OK ({0}): {1} ({2}) already at {3}", reason, mon.Key, mon.DeviceName, curDesc));
-                }
                 return;
             }
 
@@ -2693,7 +2796,7 @@ namespace RefreshRateGuardApp
         }
 
         // =====================================================================
-        // Settings, Logging & Tray Handlers
+        // Settings, Logging & Handlers
         // =====================================================================
         private void LoadSettings()
         {
@@ -2719,7 +2822,9 @@ namespace RefreshRateGuardApp
 
                     if (string.Equals(section, "Guard", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (key == "PollSeconds" && int.TryParse(val, out intVal) && intVal >= 3 && intVal <= 300)
+                        if (key == "Language")
+                            languageSetting = I18n.NormalizeSetting(val);
+                        else if (key == "PollSeconds" && int.TryParse(val, out intVal) && intVal >= 3 && intVal <= 300)
                             pollSeconds = intVal;
                         else if (key == "AntiFlicker")
                             antiFlickerEnabled = (val == "1" || val.Equals("true", StringComparison.OrdinalIgnoreCase));
@@ -2763,6 +2868,7 @@ namespace RefreshRateGuardApp
             {
                 List<string> lines = new List<string>();
                 lines.Add("[Guard]");
+                lines.Add("Language=" + languageSetting);
                 lines.Add("PollSeconds=" + pollSeconds);
                 lines.Add("AntiFlicker=" + (antiFlickerEnabled ? "1" : "0"));
                 lines.Add("EnforceResolution=" + (enforceResolution ? "1" : "0"));
@@ -2783,15 +2889,6 @@ namespace RefreshRateGuardApp
                 File.WriteAllLines(settingsFile, lines.ToArray(), new UTF8Encoding(false));
             }
             catch { }
-        }
-
-        private void SelectPollControl(int seconds)
-        {
-            if (selPoll == null) return;
-            if (seconds <= 5) selPoll.SelectedIndex = 0;
-            else if (seconds <= 10) selPoll.SelectedIndex = 1;
-            else if (seconds <= 15) selPoll.SelectedIndex = 2;
-            else selPoll.SelectedIndex = 3;
         }
 
         private int GetSelectedPollSeconds()
@@ -2819,7 +2916,7 @@ namespace RefreshRateGuardApp
                 scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { exePath });
                 scType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut, new object[] { "--minimized" });
                 scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { baseDir.TrimEnd('\\') });
-                scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "RefreshRateGuard (Tray)" });
+                scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "RefreshRateGuard v1.0.1 (Truman)" });
                 scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
                 Marshal.FinalReleaseComObject(shortcut);
                 Marshal.FinalReleaseComObject(shell);
@@ -2959,6 +3056,23 @@ namespace RefreshRateGuardApp
             CheckAndRestoreAll("poll", false, null);
         }
 
+        private void OnLanguageSelectionChanged(object sender, EventArgs e)
+        {
+            if (isInitializingUi) return;
+            switch (selLanguage.SelectedIndex)
+            {
+                case 0: languageSetting = "auto"; break;
+                case 1: languageSetting = "zh-CN"; break;
+                case 2: languageSetting = "zh-TW"; break;
+                case 3: languageSetting = "en"; break;
+                default: languageSetting = "auto"; break;
+            }
+            I18n.CurrentLang = I18n.ResolveLanguage(languageSetting);
+            ApplyLanguage();
+            SaveSettings();
+            WriteLog("LANG_CHANGED: setting=" + languageSetting + ", active=" + I18n.CurrentLang);
+        }
+
         private void OnGlobalSettingChanged(object sender, EventArgs e)
         {
             if (isInitializingUi) return;
@@ -3003,8 +3117,8 @@ namespace RefreshRateGuardApp
         {
             using (OpenFileDialog dlg = new OpenFileDialog())
             {
-                dlg.Title = "选择自定义图标 / Logo 图片";
-                dlg.Filter = "图标或图片文件|*.ico;*.png;*.jpg;*.jpeg;*.bmp|所有文件|*.*";
+                dlg.Title = I18n.T("dlg_logo_title");
+                dlg.Filter = I18n.T("dlg_logo_filter");
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
@@ -3020,7 +3134,7 @@ namespace RefreshRateGuardApp
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("加载自定义图标失败：" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(I18n.T("err_logo") + ex.Message, I18n.T("err_title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -3036,7 +3150,7 @@ namespace RefreshRateGuardApp
             catch (Exception ex)
             {
                 WriteLog("ERROR (autostart): " + ex.Message);
-                MessageBox.Show("设置开机自启失败：" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(I18n.T("err_autostart") + ex.Message, I18n.T("err_title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 isInitializingUi = true;
                 swAutoStart.Checked = File.Exists(startupLinkPath);
                 isInitializingUi = false;
