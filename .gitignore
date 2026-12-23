@@ -1,0 +1,15 @@
+# Build outputs
+*.exe
+*.pdb
+bin/
+obj/
+
+# Runtime & user configuration
+settings.ini
+guard.log
+custom-logo.*
+
+# IDE
+.vs/
+.vscode/
+*.user
