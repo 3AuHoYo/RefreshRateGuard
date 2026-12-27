@@ -16,15 +16,15 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("RefreshRateGuard")]
 [assembly: AssemblyProduct("RefreshRateGuard")]
 [assembly: AssemblyDescription("Lightweight Windows multi-monitor refresh rate guard (Material Design 3) - Codename Truman")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
-[assembly: AssemblyInformationalVersion("1.0.1-Truman")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0-Truman")]
 
 namespace RefreshRateGuardApp
 {
     static class Program
     {
-        public const string AppVersion = "v1.0.1";
+        public const string AppVersion = "v1.1.0";
         public const string AppCodename = "Truman";
 
         private const string MutexName = "Local\\RefreshRateGuard_SingleInstance";
@@ -153,9 +153,9 @@ namespace RefreshRateGuardApp
         {
             Dictionary<string, string[]> d = new Dictionary<string, string[]>();
             d["window_title"] = new string[] {
-                "刷新率守护 v1.0.1 (Truman)",
-                "更新率守護 v1.0.1 (Truman)",
-                "RefreshRateGuard v1.0.1 (Truman)"
+                "刷新率守护 v1.1.0 (Truman)",
+                "更新率守護 v1.1.0 (Truman)",
+                "RefreshRateGuard v1.1.0 (Truman)"
             };
             d["nav_displays"] = new string[] { "显示器", "顯示器", "Displays" };
             d["nav_settings"] = new string[] { "设置", "設定", "Settings" };
@@ -243,9 +243,9 @@ namespace RefreshRateGuardApp
             d["err_autostart"] = new string[] { "设置开机自启失败：", "設定開機自動啟動失敗：", "Failed to update startup shortcut: " };
 
             d["ver_footer"] = new string[] {
-                "v1.0.1 · 代号 Truman",
-                "v1.0.1 · 代號 Truman",
-                "v1.0.1 · Codename Truman"
+                "v1.1.0 · 代号 Truman",
+                "v1.1.0 · 代號 Truman",
+                "v1.1.0 · Codename Truman"
             };
             return d;
         }
@@ -1235,6 +1235,7 @@ namespace RefreshRateGuardApp
 
         private bool isPaused = false;
         private bool allowExit = false;
+        private bool allowShowWindow = true;
         private bool isInitializingUi = true;
         private bool isCleanedUp = false;
         private string pendingReason = "event";
@@ -1242,6 +1243,7 @@ namespace RefreshRateGuardApp
         public MainForm(bool startMinimized, EventWaitHandle showEvent)
         {
             this.startMinimized = startMinimized;
+            this.allowShowWindow = !startMinimized;
             this.showEvent = showEvent;
 
             baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -1302,9 +1304,9 @@ namespace RefreshRateGuardApp
 
         protected override void SetVisibleCore(bool value)
         {
-            if (startMinimized && !IsHandleCreated)
+            if (!allowShowWindow && value)
             {
-                CreateHandle();
+                if (!IsHandleCreated) CreateHandle();
                 value = false;
             }
             base.SetVisibleCore(value);
@@ -1336,6 +1338,7 @@ namespace RefreshRateGuardApp
             this.MaximizeBox = false;
             this.MinimizeBox = true;
             this.StartPosition = FormStartPosition.CenterScreen;
+            this.ShowInTaskbar = !startMinimized;
             this.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
 
             toolTip = new ToolTip();
@@ -2916,7 +2919,7 @@ namespace RefreshRateGuardApp
                 scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { exePath });
                 scType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut, new object[] { "--minimized" });
                 scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { baseDir.TrimEnd('\\') });
-                scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "RefreshRateGuard v1.0.1 (Truman)" });
+                scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "RefreshRateGuard v1.1.0 (Truman)" });
                 scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
                 Marshal.FinalReleaseComObject(shortcut);
                 Marshal.FinalReleaseComObject(shell);
@@ -2998,6 +3001,8 @@ namespace RefreshRateGuardApp
         private void ShowMainWindow()
         {
             if (isCleanedUp || IsDisposed) return;
+            allowShowWindow = true;
+            if (!ShowInTaskbar) ShowInTaskbar = true;
             RefreshMonitorCardsData();
             UpdateStatusUi();
             if (!Visible) Show();
