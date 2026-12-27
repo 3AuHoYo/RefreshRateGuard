@@ -1,6 +1,6 @@
 # RefreshRateGuard · 多屏刷新率守护
 
-**v1.0.1 · Codename: Truman**
+**v1.1.0 · Codename: Truman**
 
 **[English](#english) | [简体中文](#简体中文)**
 
